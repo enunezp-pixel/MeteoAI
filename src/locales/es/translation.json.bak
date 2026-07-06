@@ -1,0 +1,342 @@
+{
+  "weather": {
+    "rain": "Lluvia",
+    "cloudy": "Nublado",
+    "clear": "Despejado",
+    "partlyCloudy": "Parcialmente Nublado",
+    "feelsLike": "Percepción",
+    "trend": "Tendencia",
+    "max": "Máxima",
+    "min": "Mínima",
+    "aqi": "AQI"
+  },
+  "summary": {
+    "today": "Hoy",
+    "month": "Este Mes",
+    "max": "Máx",
+    "min": "Mín",
+    "avgMax": "Media máx",
+    "avgMin": "Media mín",
+    "historicalTemp": "Temp. Histórica",
+    "yesterday": "Ayer",
+    "wind": "Viento (Med/Máx)",
+    "rain": "Lluvia",
+    "rainMax": "Max",
+    "lastRain": "Ultima lluvia",
+    "rainDays": "Días de lluvia",
+    "sunHours": "Horas de Sol",
+    "historicalMean": "Media Histórica Mensual",
+    "meanTemp": "Media"
+  },
+  "solyluna": {
+    "newMoon": "Luna Nueva",
+    "waxingCrescent": "Creciente",
+    "firstQuarter": "Cuarto Creciente",
+    "waxingGibbous": "Gibosa Creciente",
+    "fullMoon": "Luna Llena",
+    "waningGibbous": "Gibosa Menguante",
+    "lastQuarter": "Cuarto Menguante",
+    "waningCrescent": "Menguante",
+    "sunrise": "Amanecer",
+    "sunset": "Puesta",
+    "moonrise": "Salida Luna",
+    "moonset": "Puesta Luna",
+    "duration": "Duración",
+    "illumination": "Iluminación",
+    "radiation": "Radiación",
+    "uv": "UV",
+    "moreDetails": "Más detalles",
+    "modalTitle": "Detalles del Sol y la Luna",
+    "nextNewMoon": "Próxima Luna Nueva",
+    "nextFullMoon": "Próxima Luna Llena",
+    "phase": "Fase",
+    "sun": "Sol",
+    "moon": "Luna",
+    "rise": "Salida",
+    "minutes_one": "minuto",
+    "minutes_other": "minutos",
+    "seconds_one": "segundo",
+    "seconds_other": "segundos",
+    "moreThanYesterday": "más que ayer",
+    "lessThanYesterday": "menos que ayer"
+  },
+  "seasons": {
+    "springEquinox": "Equinoccio de primavera",
+    "summerSolstice": "Solsticio de verano",
+    "autumnEquinox": "Equinoccio de otoño",
+    "winterSolstice": "Solsticio de invierno"
+  },
+  "header": {
+    "updatedAt": "Actualizado a las",
+    "home": "Inicio",
+    "data": "Resumen",
+    "charts": "Gráficos",
+    "extremes": "Extremos",
+    "history": "Histórico",
+    "ai": "IA",
+    "connected": "Conectado a tiempo real",
+    "disconnected": "Desconectado",
+    "lightMode": "Modo claro",
+    "darkMode": "Modo oscuro",
+    "settings": "Configuración"
+  },
+  "records": {
+    "loading": "Cargando datos de récords...",
+    "title": "Récords Meteorológicos",
+    "subtitle": "Extremos registrados por período",
+    "allTime": "Récords de Todos los Tiempos",
+    "today": "Hoy",
+    "month": "Este Mes",
+    "year": "Este Año",
+    "maxTempAbs": "Temperatura Máxima Absoluta",
+    "minTempAbs": "Temperatura Mínima Absoluta",
+    "maxWindGust": "Racha de Viento Máxima",
+    "maxDailyRain": "Mayor Precipitación Diaria",
+    "maxRainRate": "Mayor Intensidad de Lluvia",
+    "maxPressure": "Presión Máxima",
+    "maxTemp": "Temperatura Máxima",
+    "minTemp": "Temperatura Mínima",
+    "maxGust": "Racha Máxima",
+    "totalRain": "Lluvia Total",
+    "maxIntensity": "Intensidad Máxima",
+    "noDate": "Sin registro de fecha"
+  },
+  "charts": {
+    "loading": "Cargando...",
+    "noData": "No hay datos disponibles",
+    "months": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ],
+    "shortMonths": [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic"
+    ],
+    "weekdays": [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado"
+    ],
+    "rangeSelectorFrom": "Desde",
+    "rangeSelectorTo": "Hasta",
+    "rangeSelectorZoom": "Período",
+    "resetZoom": "Restablecer zoom",
+    "resetZoomTitle": "Restablecer nivel de zoom 1:1",
+    "temp": {
+      "title": "Temperatura",
+      "axisLabel": "Temperatura",
+      "mean": "Media",
+      "loading": "Cargando datos de temperatura..."
+    },
+    "wind": {
+      "title": "Viento",
+      "speed": "Velocidad",
+      "direction": "Dirección",
+      "gust": "Rachas",
+      "loading": "Cargando datos de viento..."
+    },
+    "rain": {
+      "title": "Lluvia",
+      "accumulation": "Acumulado",
+      "rate": "Intensidad",
+      "daily": "Lluvia Diaria",
+      "loading": "Cargando datos de lluvia..."
+    },
+    "humidity": {
+      "title": "Humedad",
+      "axisLabel": "Humedad",
+      "loading": "Cargando datos de humedad..."
+    },
+    "pressure": {
+      "title": "Barómetro",
+      "axisLabel": "Presión",
+      "loading": "Cargando datos de barómetro..."
+    },
+    "solar": {
+      "title": "Radiación Solar y UV",
+      "radiation": "Radiación",
+      "uv": "Índice UV",
+      "maxTheoretical": "Máx. Teórica",
+      "loading": "Cargando datos solares..."
+    },
+    "sunshine": {
+      "title": "Horas de Sol",
+      "sunshineHours": "Horas de Sol",
+      "sunny": "Soleado",
+      "cloudy": "Nublado",
+      "sunshine": "Sol"
+    },
+    "periods": {
+      "24h": "24h",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año",
+      "all": "Todo"
+    }
+  },
+  "conditions": {
+    "loading": "Cargando datos actuales...",
+    "humidity": "Humedad",
+    "pressure": "Presión",
+    "dewPoint": "P. Rocío",
+    "rain": "Lluvia",
+    "cloudCover": "Cobertura",
+    "indoor": "Interior"
+  },
+  "historyPage": {
+    "title": "Histórico",
+    "tabs": {
+      "monthlySummary": "Resumen Mensual",
+      "comparison": "Comparación",
+      "annualSummary": "Resumen Anual"
+    },
+    "monthlyView": {
+      "temperatures": "Temperaturas",
+      "absoluteMax": "Máxima Absoluta",
+      "absoluteMin": "Mínima Absoluta",
+      "mean": "Media",
+      "avgMax": "Media de Máximas",
+      "avgMin": "Media de Mínimas",
+      "wind": "Viento",
+      "maxGust": "Racha Máxima",
+      "rain": "Lluvia",
+      "total": "Total",
+      "maxIntensity": "Intensidad Máx",
+      "rainDays": "Días con Lluvia",
+      "radiation": "Radiación",
+      "maxRadiation": "Radiación Máxima",
+      "table": {
+        "day": "Día",
+        "tempMax": "Temp Max",
+        "tempMin": "Temp Min",
+        "rain": "Lluvia",
+        "humidity": "Humedad",
+        "pressure": "Presión",
+        "windMax": "Viento Max",
+        "radMax": "Radiación Max"
+      },
+      "charts": {
+        "climogram": "Climograma Mensual (Temp/Lluvia)",
+        "windGust": "Viento (Racha Máxima)"
+      },
+      "noData": "No hay datos disponibles para este periodo."
+    },
+    "comparison": {
+      "table": {
+        "year": "Año",
+        "avgTemp": "Temp Media",
+        "meanMax": "Media Max",
+        "meanMin": "Media Min",
+        "maxAbs": "Max Abs",
+        "minAbs": "Min Abs",
+        "rain": "Lluvia",
+        "rainDays": "Días Lluvia",
+        "maxGust": "Racha Max",
+        "avgPressure": "Presión Media",
+        "noData": "Sin datos registrados para este mes",
+        "mean": "Media"
+      }
+    },
+    "annualView": {
+      "title": "Resumen Anual",
+      "loading": "Cargando datos anuales...",
+      "table": {
+        "year": "Año",
+        "avgTemp": "Temp Media",
+        "meanMax": "Media Max",
+        "meanMin": "Media Min",
+        "maxAbs": "Max Abs",
+        "minAbs": "Min Abs",
+        "rain": "Lluvia",
+        "rainDays": "Días lluvia",
+        "maxGust": "Racha Max",
+        "avgPressure": "Presión Media",
+        "mean": "Media"
+      }
+    },
+    "errorLoadingComparison": "Error cargando comparativa: {{error}}",
+    "noHistoricalData": "No hay datos históricos disponibles para comparar."
+  },
+  "sqlPage": {
+    "title": "Consola SQL",
+    "warning": "Atención: Acceso directo a la base de datos. Usar con precaución. Las acciones destructivas (DROP, DELETE) son permanentes.",
+    "placeholder": "Introduzca su consulta SQL aquí...",
+    "execute": "Ejecutar Consulta",
+    "executing": "Ejecutando...",
+    "results": "Resultados",
+    "noResults": "No se han devuelto resultados.",
+    "rows": "filas",
+    "errorInQuery": "Error en la consulta:",
+    "timeout": "La consulta ha tardado demasiado tiempo (timeout de 15s).",
+    "rowsAffected": "¡Éxito! Filas afectadas: {{count}}",
+    "showingFirstRows": "Mostrando solo las primeras {{max}} filas para evitar bloqueos.",
+    "suggestions": {
+      "last10": "Últimos 10 registros",
+      "tempToday": "Temperaturas hoy",
+      "monthlySummary": "Resumen mensual",
+      "tableStructure": "Estructura de tabla"
+    },
+    "columnLegend": {
+      "tempExt": "Temperatura Exterior",
+      "barometro": "Barómetro",
+      "tempInt": "Temperatura Interior",
+      "humInt": "Humedad Interior",
+      "Humedad": "Humedad Exterior",
+      "velViento": "Velocidad Viento",
+      "Rafaga": "Velocidad Ráfaga",
+      "intLluvia": "Intensidad Lluvia",
+      "lluvia": "Lluvia",
+      "ptoRocio": "Punto de Rocío",
+      "ET": "Evapotranspiración",
+      "radiacion": "Radiación Solar",
+      "UV": "Índice UV",
+      "extraTemp1": "Temperatura Extra 1",
+      "extraHumid1": "Humedad Extra 1",
+      "cobertura": "Cobertura Nubosa",
+      "horasSol": "Horas de Sol",
+      "appTemp": "Temperatura Aparente",
+      "baseNubes": "Base de Nubes",
+      "wh_solar": "Vatios-hora Solar"
+    }
+  },
+  "aiPage": {
+    "title": "Asistente Meteorológico AI",
+    "description": "Pregúntame sobre los datos meteorológicos en lenguaje natural",
+    "greeting": "¡Hola! Puedes preguntarme sobre los datos meteorológicos.",
+    "placeholder": "Escribe tu pregunta aquí...",
+    "send": "Enviar",
+    "viewSql": "Ver SQL generado",
+    "viewData": "Ver datos ({{count}} resultados)",
+    "errorInResponse": "Error en la respuesta",
+    "suggestions": [
+      "¿Cuántos días llovió el mes pasado?",
+      "¿Cuál fue la temperatura máxima de hoy?",
+      "¿Cuándo fue la última vez que llovió?",
+      "Muestra las temperaturas de la última semana"
+    ]
+  }
+}

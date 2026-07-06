@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test PWA - MeteoAreal</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-item {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+        .pass { background: #d4edda; border-color: #28a745; }
+        .fail { background: #f8d7da; border-color: #dc3545; }
+        .warning { background: #fff3cd; border-color: #ffc107; }
+        h2 { color: #333; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Diagnóstico PWA - MeteoAreal</h1>
+    <p>Esta página te ayudará a identificar por qué no aparece el banner de instalación.</p>
+    
+    <div id="results"></div>
+    
+    <div style="margin-top: 20px;">
+        <button onclick="location.reload()">🔄 Re-verificar</button>
+        <button onclick="checkSW()">🔍 Ver Service Worker</button>
+        <button onclick="checkManifest()">📄 Ver Manifest</button>
+    </div>
+
+    <script>
+        const results = document.getElementById('results');
+        
+        function addTest(title, status, message) {
+            const div = document.createElement('div');
+            div.className = `test-item ${status}`;
+            div.innerHTML = `<strong>${title}</strong><br>${message}`;
+            results.appendChild(div);
+        }
+
+        // Test 1: HTTPS
+        const isSecure = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
+        addTest(
+            '1. HTTPS / Localhost',
+            isSecure ? 'pass' : 'fail',
+            isSecure 
+                ? `✅ Conexión segura detectada: ${window.location.protocol}//${window.location.host}`
+                : `❌ Se requiere HTTPS o localhost. Actual: ${window.location.protocol}//${window.location.host}`
+        );
+
+        // Test 2: Service Worker Support
+        const swSupport = 'serviceWorker' in navigator;
+        addTest(
+            '2. Soporte Service Worker',
+            swSupport ? 'pass' : 'fail',
+            swSupport 
+                ? '✅ El navegador soporta Service Workers'
+                : '❌ Este navegador no soporta Service Workers'
+        );
+
+        // Test 3: Service Worker Registration
+        if (swSupport) {
+            navigator.serviceWorker.getRegistrations().then(registrations => {
+                const hasRegistration = registrations.length > 0;
+                addTest(
+                    '3. Service Worker Registrado',
+                    hasRegistration ? 'pass' : 'fail',
+                    hasRegistration 
+                        ? `✅ ${registrations.length} Service Worker(s) registrado(s): ${registrations.map(r => r.scope).join(', ')}`
+                        : '❌ No hay Service Workers registrados. Ejecuta: <code>npm run build && npm run preview</code>'
+                );
+                
+                if (hasRegistration) {
+                    registrations.forEach(reg => {
+                        const state = reg.active ? 'activo' : reg.installing ? 'instalando' : 'esperando';
+                        addTest(
+                            '3b. Estado del Service Worker',
+                            reg.active ? 'pass' : 'warning',
+                            `Estado: ${state}<br>Scope: ${reg.scope}`
+                        );
+                    });
+                }
+            });
+        }
+
+        // Test 4: Manifest
+        fetch('/manifest.json')
+            .then(r => r.json())
+            .then(manifest => {
+                const hasName = manifest.name || manifest.short_name;
+                const hasIcons = manifest.icons && manifest.icons.length > 0;
+                const hasStartUrl = manifest.start_url;
+                const hasDisplay = manifest.display;
+                
+                addTest(
+                    '4. Manifest Válido',
+                    (hasName && hasIcons && hasStartUrl && hasDisplay) ? 'pass' : 'warning',
+                    `
+                        ${hasName ? '✅' : '❌'} Nombre: ${manifest.name || manifest.short_name || 'No definido'}<br>
+                        ${hasIcons ? '✅' : '❌'} Iconos: ${hasIcons ? manifest.icons.length : 0}<br>
+                        ${hasStartUrl ? '✅' : '❌'} Start URL: ${manifest.start_url || 'No definido'}<br>
+                        ${hasDisplay ? '✅' : '❌'} Display: ${manifest.display || 'No definido'}
+                    `
+                );
+                
+                // Verificar iconos específicos
+                const has192 = manifest.icons.some(i => i.sizes === '192x192');
+                const has512 = manifest.icons.some(i => i.sizes === '512x512');
+                addTest(
+                    '4b. Iconos Requeridos',
+                    (has192 && has512) ? 'pass' : 'warning',
+                    `${has192 ? '✅' : '❌'} Icono 192x192<br>${has512 ? '✅' : '❌'} Icono 512x512`
+                );
+            })
+            .catch(e => {
+                addTest(
+                    '4. Manifest',
+                    'fail',
+                    `❌ Error cargando manifest: ${e.message}<br>Verifica que existe /manifest.json`
+                );
+            });
+
+        // Test 5: BeforeInstallPrompt
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            addTest(
+                '5. Evento de Instalación',
+                'pass',
+                '✅ El navegador ha detectado que la app es instalable<br><button onclick="installApp()">📲 Instalar Ahora</button>'
+            );
+        });
+
+        // Test 6: Ya instalada
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            addTest(
+                '6. Estado de Instalación',
+                'pass',
+                '✅ La app ya está instalada y ejecutándose en modo standalone'
+            );
+        }
+
+        // Funciones auxiliares
+        function checkSW() {
+            navigator.serviceWorker.getRegistrations().then(regs => {
+                if (regs.length === 0) {
+                    alert('❌ No hay Service Workers registrados');
+                } else {
+                    console.log('Service Workers:', regs);
+                    alert(`✅ ${regs.length} Service Worker(s) encontrado(s). Ver consola para detalles.`);
+                }
+            });
+        }
+
+        function checkManifest() {
+            fetch('/manifest.json')
+                .then(r => r.json())
+                .then(m => {
+                    console.log('Manifest:', m);
+                    alert('✅ Manifest cargado. Ver consola para detalles.');
+                })
+                .catch(e => alert('❌ Error: ' + e.message));
+        }
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') {
+                        alert('✅ ¡App instalada correctamente!');
+                    } else {
+                        alert('❌ Instalación cancelada');
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                alert('⚠️ El evento de instalación aún no está disponible. Espera unos segundos y recarga la página.');
+            }
+        }
+
+        // Info del ambiente
+        setTimeout(() => {
+            addTest(
+                '7. Información del Ambiente',
+                'warning',
+                `
+                    <strong>URL actual:</strong> ${window.location.href}<br>
+                    <strong>Navegador:</strong> ${navigator.userAgent.includes('Chrome') ? 'Chrome' : navigator.userAgent.includes('Firefox') ? 'Firefox' : navigator.userAgent.includes('Safari') ? 'Safari' : 'Otro'}<br>
+                    <strong>Móvil:</strong> ${/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'Sí' : 'No'}<br>
+                    <strong>Display Mode:</strong> ${window.matchMedia('(display-mode: standalone)').matches ? 'Standalone' : 'Browser'}
+                `
+            );
+        }, 1000);
+    </script>
+</body>
+</html>

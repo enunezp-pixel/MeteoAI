@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>MQTT/WebSocket Connection Test</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+        }
+
+        .log {
+            background: #f0f0f0;
+            padding: 10px;
+            border: 1px solid #ccc;
+            height: 300px;
+            overflow-y: scroll;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Diagnóstico de WebSocket MQTT</h2>
+    <div>
+        <label>URL del Broker:</label>
+        <input type="text" id="brokerUrl" value="wss://areal.duckdns.org:8001/mqtt" style="width: 300px;">
+        <button onclick="testConnection()">Probar Conexión</button>
+    </div>
+    <br>
+    <div id="log" class="log"></div>
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script>
+        function log(msg, type = 'info') {
+            const div = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            if (type) entry.classList.add(type);
+            div.appendChild(entry);
+            div.scrollTop = div.scrollHeight;
+        }
+
+        async function testConnection() {
+            const baseUrl = document.getElementById('brokerUrl').value.replace('/mqtt', '').replace(/\/$/, '');
+            const combinations = [
+                { url: `${baseUrl}/mqtt`, protocol: 'mqtt', label: 'Path: /mqtt | Protocol: mqtt' },
+                { url: `${baseUrl}/`, protocol: 'mqtt', label: 'Path: /     | Protocol: mqtt' },
+                { url: `${baseUrl}/mqtt`, protocol: undefined, label: 'Path: /mqtt | Protocol: (none)' },
+                { url: `${baseUrl}/`, protocol: undefined, label: 'Path: /     | Protocol: (none)' }
+            ];
+
+            log('--- INICIANDO BATERÍA DE PRUEBAS ---');
+
+            for (const test of combinations) {
+                log(`Testing ${test.label}...`);
+                try {
+                    await new Promise((resolve, reject) => {
+                        try {
+                            const ws = test.protocol
+                                ? new WebSocket(test.url, test.protocol)
+                                : new WebSocket(test.url);
+
+                            const timeout = setTimeout(() => {
+                                ws.close();
+                                reject(new Error('Timeout de 3s'));
+                            }, 3000);
+
+                            ws.onopen = () => {
+                                clearTimeout(timeout);
+                                log(`✅ ÉXITO: ${test.label}`, 'success');
+                                ws.close();
+                                resolve();
+                            };
+
+                            ws.onerror = (e) => {
+                                clearTimeout(timeout);
+                                reject(new Error('Error de conexión'));
+                            };
+                        } catch (e) { reject(e); }
+                    });
+                } catch (e) {
+                    log(`❌ FALLÓ: ${test.label} (${e.message})`, 'error');
+                }
+            }
+            log('--- PRUEBAS FINALIZADAS ---');
+        }
+
+        function testMqttJs(url) {
+            log('Paso 2: Probando librería MQTT.js...');
+            const client = mqtt.connect(url, {
+                clientId: 'test_' + Math.random().toString(16).substr(2, 8)
+            });
+
+            client.on('connect', () => {
+                log('✅ Librería MQTT.js conectada exitosamente!', 'success');
+                client.end();
+            });
+
+            client.on('error', (err) => {
+                log(`❌ Error librería MQTT.js: ${err.message}`, 'error');
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,29 @@
+
+> weewx-frontend@0.0.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 2613 modules transformed.
+x Build failed in 1m 22s
+error during build:
+src/hooks/useHistoryData.js (3:9): "processHistoryData" is not exported by "src/utils/weatherUtils.js", imported by "src/hooks/useHistoryData.js".
+file: /home/kike/.gemini/antigravity/playground/ecliptic-station/src/hooks/useHistoryData.js:3:9
+
+1: import { useState, useEffect } from "react";
+2: import { getHistory, getFullHistorySummary, getAnnualHistory } from "../services/weewxAPI";
+3: import { processHistoryData } from "../utils/weatherUtils";
+            ^
+4: 
+5: export const useMonthlyHistory = (year, month) => {
+
+    at getRollupError (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/parseAst.js:401:41)
+    at error (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/parseAst.js:397:42)
+    at Module.error (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:16956:16)
+    at Module.traceVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:17412:29)
+    at ModuleScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:15076:39)
+    at ReturnValueScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:5649:38)
+    at FunctionBodyScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:5649:38)
+    at ReturnValueScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:5649:38)
+    at FunctionBodyScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:5649:38)
+    at BlockScope.findVariable (file:///home/kike/.gemini/antigravity/playground/ecliptic-station/node_modules/rollup/dist/es/shared/node-entry.js:5649:38)
