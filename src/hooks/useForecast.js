@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchMeteoGaliciaData } from '../utils/meteogaliciaUtils';
 import { fetchAemetForecast } from '../utils/aemetUtils';
 import { formatDate } from '../utils/weatherUtils';
@@ -38,64 +38,166 @@ export const useForecast = (municipioCode, apiKey) => {
     const [hourlyData, setHourlyData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-
     const [lastUpdated, setLastUpdated] = useState(null);
 
-    const fetchData = useCallback(async (mode) => {
-        setLoading(true);
-        setError(null);
+    // Caché en memoria por proveedor para permitir alternar al instante sin pantallas en blanco
+    const sourceCacheRef = useRef({
+        aemet: { daily: null, hourly: null, lastUpdated: null },
+        meteogalicia: { daily: null, hourly: null, lastUpdated: null }
+    });
+
+    const activeSourceRef = useRef(forecastSource);
+    activeSourceRef.current = forecastSource;
+
+    const activeMunicipioRef = useRef(municipioCode);
+
+    // Limpiar caché únicamente si cambia el municipio
+    useEffect(() => {
+        if (activeMunicipioRef.current !== municipioCode) {
+            activeMunicipioRef.current = municipioCode;
+            sourceCacheRef.current = {
+                aemet: { daily: null, hourly: null, lastUpdated: null },
+                meteogalicia: { daily: null, hourly: null, lastUpdated: null }
+            };
+            setDailyData(null);
+            setHourlyData(null);
+        }
+    }, [municipioCode]);
+
+    // Evitar peticiones concurrentes idénticas
+    const fetchingRef = useRef(new Set());
+
+    const fetchData = useCallback(async (source, mode, force = false) => {
+        const requestKey = `${municipioCode}_${source}_${mode}`;
+        if (fetchingRef.current.has(requestKey)) {
+            return;
+        }
+
+        fetchingRef.current.add(requestKey);
+        if (activeSourceRef.current === source) {
+            setLoading(true);
+            setError(null);
+        }
 
         try {
-            if (forecastSource === 'meteogalicia') {
+            if (source === 'meteogalicia') {
                 const data = await fetchMeteoGaliciaData(municipioCode);
-                setDailyData(data);
-                // MeteoGalicia doesn't support hourly in this endpoint
-                setHourlyData(null);
-            } else {
-                // AEMET Logic
-                const data = await fetchAemetForecast(municipioCode, mode, apiKey);
-                if (mode === 'hourly') {
-                    setHourlyData(data);
-                } else {
+                const now = new Date();
+                sourceCacheRef.current.meteogalicia.daily = data;
+                sourceCacheRef.current.meteogalicia.lastUpdated = now;
+
+                if (activeSourceRef.current === 'meteogalicia') {
                     setDailyData(data);
+                    setHourlyData(null);
+                    setLastUpdated(now);
+                    setError(null);
+                }
+            } else {
+                // AEMET
+                const data = await fetchAemetForecast(municipioCode, mode, apiKey, force);
+                const now = new Date();
+                if (mode === 'hourly') {
+                    sourceCacheRef.current.aemet.hourly = data;
+                } else {
+                    sourceCacheRef.current.aemet.daily = data;
+                }
+                sourceCacheRef.current.aemet.lastUpdated = now;
+
+                if (activeSourceRef.current === 'aemet') {
+                    if (mode === 'hourly') {
+                        setHourlyData(data);
+                    } else {
+                        setDailyData(data);
+                    }
+                    setLastUpdated(now);
+                    setError(null);
                 }
             }
-            setLastUpdated(new Date());
         } catch (err) {
-            console.error('Error fetching forecast:', err);
-            setError(err.message);
-            // Fallback for daily view if error and we don't have data
-            if (mode === 'daily' && !dailyData) {
-                setDailyData(getFallbackData(municipioCode));
+            console.error(`Error fetching forecast (${source} - ${mode}):`, err);
+            if (activeSourceRef.current === source) {
+                setError(err.message || 'Error al obtener la previsión');
+                // Fallback para vista diaria si no tenemos ningún dato
+                if (mode === 'daily') {
+                    const fallback = getFallbackData(municipioCode);
+                    if (!sourceCacheRef.current[source].daily) {
+                        sourceCacheRef.current[source].daily = fallback;
+                    }
+                    setDailyData(prev => prev || fallback);
+                }
             }
         } finally {
-            setLoading(false);
+            fetchingRef.current.delete(requestKey);
+            if (activeSourceRef.current === source) {
+                setLoading(false);
+            }
         }
-    }, [municipioCode, forecastSource, apiKey]); // dependencies for fetchData
+    }, [municipioCode, apiKey]);
 
-    // Initial Fetch & Source Change & Auto-Refresh
+    // Cuando cambia la fuente seleccionada (AEMET <-> MeteoGalicia)
     useEffect(() => {
-        setDailyData(null);
-        setHourlyData(null);
-        fetchData(viewMode);
+        const cached = sourceCacheRef.current[forecastSource];
+        setError(null);
 
+        if (forecastSource === 'meteogalicia') {
+            if (viewMode === 'hourly') {
+                setViewMode('daily');
+            }
+            if (cached.daily) {
+                setDailyData(cached.daily);
+                setHourlyData(null);
+                setLastUpdated(cached.lastUpdated);
+                setLoading(false);
+            } else {
+                fetchData('meteogalicia', 'daily');
+            }
+        } else {
+            // AEMET
+            if (cached.daily) {
+                setDailyData(cached.daily);
+                setHourlyData(cached.hourly);
+                setLastUpdated(cached.lastUpdated);
+                setLoading(false);
+            } else {
+                fetchData('aemet', 'daily');
+            }
+
+            if (viewMode === 'hourly' && !cached.hourly) {
+                fetchData('aemet', 'hourly');
+            }
+        }
+    }, [forecastSource, fetchData]);
+
+    // Cuando cambia viewMode
+    useEffect(() => {
+        if (viewMode === 'hourly') {
+            if (forecastSource === 'aemet') {
+                const cachedHourly = sourceCacheRef.current.aemet.hourly;
+                if (cachedHourly && cachedHourly.length > 0) {
+                    setHourlyData(cachedHourly);
+                    setLoading(false);
+                } else {
+                    fetchData('aemet', 'hourly');
+                }
+            }
+        } else if (viewMode === 'daily') {
+            const cachedDaily = sourceCacheRef.current[forecastSource].daily;
+            if (cachedDaily) {
+                setDailyData(cachedDaily);
+            } else {
+                fetchData(forecastSource, 'daily');
+            }
+        }
+    }, [viewMode, forecastSource, fetchData]);
+
+    // Auto-refresco cada hora
+    useEffect(() => {
         const intervalId = setInterval(() => {
-            fetchData(viewMode);
-        }, 3600000); // Update every hour
+            fetchData(forecastSource, viewMode, true);
+        }, 3600000);
 
         return () => clearInterval(intervalId);
-    }, [municipioCode, forecastSource, fetchData]); // viewMode is not here to avoid double fetch if we switch viewMode but want to preserve other data? 
-    // Actually, if we switch to hourly, we DO need to fetch hourly data if we don't have it.
-
-    // View Mode Change Effect
-    useEffect(() => {
-        if (viewMode === 'hourly' && !hourlyData && forecastSource === 'aemet') {
-            fetchData('hourly');
-        } else if (viewMode === 'daily' && !dailyData) {
-            // Usually we have daily data, but just in case
-            fetchData('daily');
-        }
-    }, [viewMode, hourlyData, dailyData, forecastSource, fetchData]);
+    }, [forecastSource, viewMode, fetchData]);
 
     return {
         viewMode,
@@ -107,6 +209,6 @@ export const useForecast = (municipioCode, apiKey) => {
         loading,
         error,
         lastUpdated,
-        refresh: () => fetchData(viewMode)
+        refresh: () => fetchData(forecastSource, viewMode, true)
     };
 };

@@ -1,4 +1,4 @@
-import { CONFIG } from '../config';
+import { CONFIG } from '../config.js';
 /**
  * Utility functions for weather data processing (Dates, Icons, etc.)
  */
@@ -29,72 +29,119 @@ export const getDayName = (dateOrIndex) => {
 
 /**
  * Maps AEMET weather condition to icon name
- * Supports both numeric codes (value field) and text descriptions (descripcion field)
- * Based on official AEMET sky state codes:
- * 11-12: Clear/Despejado
- * 13-14: Poco nuboso
- * 15-16: Intervalos nubosos
- * 17: Nuboso
- * 23-25: Intervalos nubosos con lluvia
- * 33-36: Cubierto con lluvia
- * 43-46: Cielo cubierto con nieve
- * 51-56: Niebla
- * 61-65: Lluvia
- * 71-75: Nieve
- * 81-84: Chubascos
- * 85-88: Tormentas
+ * Supports numeric codes (value field with optional 'n' for night) and text descriptions (descripcion field)
+ * Based on official AEMET sky state codes (estadoCielo):
+ * 11: Despejado
+ * 12: Poco nuboso
+ * 13: Intervalos nubosos
+ * 14: Nuboso
+ * 15: Muy nuboso
+ * 16: Cubierto
+ * 17: Nubes altas
+ * 23: Intervalos nubosos con lluvia
+ * 24: Nuboso con lluvia
+ * 25: Muy nuboso con lluvia
+ * 26: Cubierto con lluvia
+ * 33-36: Con nieve
+ * 43-45: Intervalos/nuboso/muy nuboso con lluvia escasa
+ * 46: Cubierto con lluvia escasa
+ * 51-54: Con tormenta
+ * 61-64: Con tormenta y lluvia escasa
+ * 71-74: Con nieve escasa
+ * 81-83: Niebla / Bruma / Calima
  */
-export const getConditionIcon = (condition) => {
-    // If it's a numeric code (AEMET sends value field)
-    if (typeof condition === 'number' || !isNaN(parseInt(condition))) {
-        const code = parseInt(condition);
+export const getConditionIcon = (condition, description = '') => {
+    const raw = typeof condition === 'string' ? condition.trim() : (condition !== null && condition !== undefined ? String(condition) : '');
+    const isNight = raw.endsWith('n') || (typeof description === 'string' && description.toLowerCase().includes('noche'));
+    const cleanDigits = raw.replace(/[^0-9]/g, '');
 
-        // Clear sky
-        if (code >= 11 && code <= 12) return 'sun';
+    // 1. If numeric code is present, map based on official AEMET codes
+    if (cleanDigits.length > 0) {
+        const code = parseInt(cleanDigits, 10);
 
-        // Partly cloudy
-        if (code >= 13 && code <= 16) return 'cloud-sun';
+        // Despejado (11)
+        if (code === 11) return isNight ? 'clear-night' : 'sun';
 
-        // Cloudy
-        if (code >= 17 && code <= 17) return 'cloud';
+        // Poco nuboso / Intervalos nubosos / Nubes altas (12, 13, 17)
+        if (code === 12 || code === 13 || code === 17) return isNight ? 'partly-cloudy-night' : 'cloud-sun';
 
-        // Cloudy with rain intervals
-        if (code >= 23 && code <= 25) return 'cloud-rain';
+        // Nuboso / Muy nuboso / Cubierto (14, 15, 16)
+        if (code >= 14 && code <= 16) return 'cloud';
 
-        // Overcast with rain
-        if (code >= 33 && code <= 36) return 'rain';
+        // Lluvia (23-26): 23 intervalos con lluvia, 24-26 lluvia generalizada/cubierto
+        if (code === 23) return 'cloud-rain';
+        if (code >= 24 && code <= 26) return 'rain';
 
-        // Overcast with snow
-        if (code >= 43 && code <= 46) return 'snow';
+        // Nieve (33-36)
+        if (code >= 33 && code <= 36) return 'snow';
 
-        // Fog
-        if (code >= 51 && code <= 56) return 'fog';
+        // Lluvia escasa (43-46)
+        if (code >= 43 && code <= 45) return 'cloud-rain';
+        if (code === 46) return 'rain';
 
-        // Rain
-        if (code >= 61 && code <= 65) return 'rain';
+        // Tormentas (51-54) y Tormentas con lluvia escasa (61-64)
+        if (code >= 51 && code <= 54) return 'storm';
+        if (code >= 61 && code <= 64) return 'storm';
 
-        // Snow
-        if (code >= 71 && code <= 75) return 'snow';
+        // Nieve escasa (71-74)
+        if (code >= 71 && code <= 74) return 'snow';
 
-        // Showers
-        if (code >= 81 && code <= 84) return 'cloud-rain';
-
-        // Storms
-        if (code >= 85 && code <= 88) return 'storm';
+        // Niebla / Bruma / Calima (81-83)
+        if (code >= 81 && code <= 83) return 'fog';
     }
 
-    // If it's a text description, use text matching
-    const descLower = typeof condition === 'string' ? condition.toLowerCase() : '';
+    // 2. If it's a text description (or description argument provided), match with proper priority
+    const textToMatch = [description, raw].filter(Boolean).join(' ').toLowerCase();
 
-    if (descLower.includes('despejado') || descLower.includes('soleado')) return 'sun';
-    if (descLower.includes('poco nuboso') || descLower.includes('intervalos nubosos')) return 'cloud-sun';
-    if (descLower.includes('nuboso') || descLower.includes('cubierto')) return 'cloud';
-    if (descLower.includes('bruma') || descLower.includes('niebla') || descLower.includes('calima')) return 'fog';
-    if (descLower.includes('lluvia') || descLower.includes('precipitación') || descLower.includes('chubascos') || descLower.includes('chubasco')) return 'cloud-rain';
-    if (descLower.includes('nieve') || descLower.includes('nevada')) return 'snow';
-    if (descLower.includes('tormenta') || descLower.includes('eléctrica')) return 'storm';
-    if (descLower.includes('granizo')) return 'sleet';
-    if (descLower.includes('viento')) return 'wind';
+    if (textToMatch.length > 0) {
+        // Tormenta
+        if (textToMatch.includes('tormenta') || textToMatch.includes('eléctrica') || textToMatch.includes('electrica') || textToMatch.includes('rayo')) {
+            return 'storm';
+        }
+
+        // Granizo
+        if (textToMatch.includes('granizo')) {
+            return 'sleet';
+        }
+
+        // Nieve
+        if (textToMatch.includes('nieve') || textToMatch.includes('nevada') || textToMatch.includes('nevisca')) {
+            return 'snow';
+        }
+
+        // Lluvia / Chubascos / Llovizna / Precipitación (must precede general cloudiness!)
+        if (textToMatch.includes('lluvia') || textToMatch.includes('chubasco') || textToMatch.includes('llovizna') || textToMatch.includes('precipitación') || textToMatch.includes('precipitacion')) {
+            if (textToMatch.includes('escasa') || textToMatch.includes('débil') || textToMatch.includes('debil') || textToMatch.includes('intervalos')) {
+                return 'cloud-rain';
+            }
+            return 'rain';
+        }
+
+        // Niebla / Bruma / Calima
+        if (textToMatch.includes('bruma') || textToMatch.includes('niebla') || textToMatch.includes('calima')) {
+            return 'fog';
+        }
+
+        // Despejado / Soleado
+        if (textToMatch.includes('despejado') || textToMatch.includes('soleado')) {
+            return isNight ? 'clear-night' : 'sun';
+        }
+
+        // Poco nuboso / Intervalos nubosos / Nubes altas
+        if (textToMatch.includes('poco nuboso') || textToMatch.includes('intervalos nubosos') || textToMatch.includes('nubes altas') || textToMatch.includes('claros')) {
+            return isNight ? 'partly-cloudy-night' : 'cloud-sun';
+        }
+
+        // Nuboso / Cubierto
+        if (textToMatch.includes('nuboso') || textToMatch.includes('cubierto') || textToMatch.includes('nublado')) {
+            return 'cloud';
+        }
+
+        // Viento
+        if (textToMatch.includes('viento')) {
+            return 'wind';
+        }
+    }
 
     // Default fallback
     return 'cloud';

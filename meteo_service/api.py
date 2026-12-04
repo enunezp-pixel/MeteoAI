@@ -368,7 +368,22 @@ class APIServer:
     async def handle_aemet_proxy(self, request):
         tail = request.match_info['tail']
         query_params = request.query
-        
+        nocache = 'nocache' in query_params or 'refresh' in query_params
+        cache_key = f"aemet:{tail}"
+        now = time.time()
+        # Las URLs temporales devueltas por AEMET caducan en 5 minutos.
+        # Un TTL de 180s (3 min) garantiza que la URL en 'datos' siempre sea válida.
+        CACHE_TTL = 180
+
+        cached = self.cache.get(cache_key)
+        if cached and not nocache and (now - cached['time'] < CACHE_TTL):
+            logger.info(f"⚡ Sirviendo AEMET desde caché backend: {tail}")
+            return web.Response(
+                body=cached['body'],
+                status=cached['status'],
+                content_type=cached['content_type']
+            )
+
         import os
         aemet_key = os.environ.get('VITE_AEMET_API_KEY') or self.config.data.get('aemet_api_key')
         if not aemet_key:
@@ -386,7 +401,34 @@ class APIServer:
             async with ClientSession() as session:
                 async with session.get(target_url, headers=headers, params=query_params) as resp:
                     data = await resp.read()
-                    # Return response preserving the content-type (e.g. application/json)
+                    
+                    if resp.status == 200:
+                        try:
+                            json_data = json.loads(data.decode('utf-8'))
+                            if json_data.get('estado') == 200:
+                                self.cache[cache_key] = {
+                                    'body': data,
+                                    'status': resp.status,
+                                    'content_type': resp.content_type,
+                                    'time': now
+                                }
+                            elif cached:
+                                logger.warning(f"AEMET devolvió estado {json_data.get('estado')} ({json_data.get('descripcion')}), usando caché previa")
+                                return web.Response(
+                                    body=cached['body'],
+                                    status=cached['status'],
+                                    content_type=cached['content_type']
+                                )
+                        except Exception:
+                            pass
+                    elif cached:
+                        logger.warning(f"AEMET devolvió HTTP {resp.status}, usando caché previa")
+                        return web.Response(
+                            body=cached['body'],
+                            status=cached['status'],
+                            content_type=cached['content_type']
+                        )
+
                     return web.Response(
                         body=data,
                         status=resp.status,
@@ -394,18 +436,50 @@ class APIServer:
                     )
         except Exception as e:
             logger.error(f"Error in AEMET proxy: {e}")
+            if cached:
+                logger.info("Sirviendo datos de AEMET desde caché tras fallo de conexión")
+                return web.Response(
+                    body=cached['body'],
+                    status=cached['status'],
+                    content_type=cached['content_type']
+                )
             return web.json_response({"error": str(e)}, status=500)
 
     async def handle_meteogalicia_proxy(self, request):
         tail = request.match_info['tail']
         query_params = request.query
-        
+        cache_key = f"meteogalicia:{tail}:{request.query_string}"
+        now = time.time()
+        CACHE_TTL = 1800  # 30 minutos
+
+        cached = self.cache.get(cache_key)
+        if cached and (now - cached['time'] < CACHE_TTL):
+            logger.info(f"⚡ Sirviendo MeteoGalicia desde caché backend: {tail}")
+            return web.Response(
+                body=cached['body'],
+                status=cached['status'],
+                content_type=cached['content_type']
+            )
+
         target_url = f"https://servizos.meteogalicia.gal/{tail}"
         
         try:
             async with ClientSession() as session:
                 async with session.get(target_url, params=query_params) as resp:
                     data = await resp.read()
+                    if resp.status == 200:
+                        self.cache[cache_key] = {
+                            'body': data,
+                            'status': resp.status,
+                            'content_type': resp.content_type,
+                            'time': now
+                        }
+                    elif cached:
+                        return web.Response(
+                            body=cached['body'],
+                            status=cached['status'],
+                            content_type=cached['content_type']
+                        )
                     return web.Response(
                         body=data,
                         status=resp.status,
@@ -413,6 +487,12 @@ class APIServer:
                     )
         except Exception as e:
             logger.error(f"Error in MeteoGalicia proxy: {e}")
+            if cached:
+                return web.Response(
+                    body=cached['body'],
+                    status=cached['status'],
+                    content_type=cached['content_type']
+                )
             return web.json_response({"error": str(e)}, status=500)
 
     # --- Static/SPA ---

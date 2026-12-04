@@ -213,8 +213,12 @@ class AsyncDatabase:
             SELECT 
                 MIN(dateTime) as dateTime,
                 AVG(tempExt) as tempExt, MAX(tempExt) as tempExt_max, MIN(tempExt) as tempExt_min,
+                AVG(tempInt) as tempInt,
+                AVG(extraTemp1) as extraTemp1,
                 SUM(lluvia) as lluvia,
                 AVG(Humedad) as Humedad,
+                AVG(humInt) as humInt,
+                AVG(extraHumid1) as extraHumid1,
                 AVG(barometro) as barometro,
                 MAX(Rafaga) as Rafaga,
                 AVG(dirViento) as dirViento,

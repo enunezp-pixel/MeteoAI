@@ -46,8 +46,8 @@ const ForecastHeader = ({ forecastSource, setForecastSource, viewMode, setViewMo
                     onClick={() => setViewMode('hourly')}
                     disabled={forecastSource === 'meteogalicia'}
                     title={forecastSource === 'meteogalicia' ? "No disponible para MeteoGalicia" : ""}
-                    className={`px-3 py-1 rounded-md transition-colors duration-200 ${viewMode === 'hourly'
-                        ? 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 text-white'
+                    className={`py-1.5 px-4 text-sm font-semibold rounded-xl transition-all duration-300 ${viewMode === 'hourly'
+                        ? 'bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 text-white shadow-lg hover:shadow-xl'
                         : 'bg-gray-800 dark:bg-gray-800 text-gray-200 dark:text-gray-200 border-2 border-gray-600 dark:border-gray-600 hover:border-blue-500 hover:bg-gray-700 dark:hover:bg-gray-700 shadow-sm'} ${forecastSource === 'meteogalicia' ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                     Por Horas

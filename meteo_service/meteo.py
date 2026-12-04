@@ -196,46 +196,53 @@ class MeteoService:
     async def interval_loop(self):
         logger.info(f"Interval Loop started: Every {self.config.data['intervalo_minutos']} min")
         while True:
-            now = time.time()
-            sleep_time = (self.config.data['intervalo_minutos'] * 60) - (now % (self.config.data['intervalo_minutos'] * 60))
-            await asyncio.sleep(sleep_time)
-            
-            if not self.raw_records: continue
+            try:
+                now = time.time()
+                sleep_time = (self.config.data['intervalo_minutos'] * 60) - (now % (self.config.data['intervalo_minutos'] * 60))
+                await asyncio.sleep(sleep_time)
                 
-            recs = self.raw_records.copy()
-            self.raw_records = []
-            
-            ts = int(time.time() // 300) * 300
-            avg_data = {}
-            # Average all valid numeric fields
-            # Aggregation logic
-            for key in recs[0].keys():
-                vals = [r[key] for r in recs if r.get(key) is not None]
-                if not vals:
+                if not self.raw_records:
                     continue
                     
-                if key == 'lluvia':
-                    # Sum for rain
-                    avg_data[key] = round(sum(vals), 2)
-                elif key in ('Rafaga', 'intLluvia', 'horasSol'):
-                    # MAX for Gust and Rain Rate
-                    avg_data[key] = max(vals)
-                else:
-                    # AVG for everything else (Temp, Hum, WindSpeed, Pressure, Radiation, UV, etc)
-                    avg_data[key] = round(sum(vals) / len(vals), 2)
-            
-            # Final interval calculations
-            avg_data['ET'] = calculate_et_penman_monteith(
-                avg_data.get('tempExt'), avg_data.get('Humedad'), 
-                avg_data.get('velViento'), avg_data.get('radiacion')
-            )
-            
-            # Prepare record for insertion
-            avg_data['usUnits'] = 16 # METRIC
-            avg_data['interval'] = self.config.data['intervalo_minutos']
-            
-            await self.db.insert_archive(ts, avg_data)
-            logger.info(f"✅ Interval saved: {len(recs)} samples | Rain: {avg_data.get('lluvia')}mm | Units: {avg_data['usUnits']}")
+                recs = self.raw_records.copy()
+                self.raw_records = []
+                
+                ts = int(time.time() // 300) * 300
+                avg_data = {}
+                # Average all valid numeric fields
+                # Aggregation logic
+                for key in recs[0].keys():
+                    vals = [r[key] for r in recs if r.get(key) is not None]
+                    if not vals:
+                        continue
+                        
+                    if key == 'lluvia':
+                        # Sum for rain
+                        avg_data[key] = round(sum(vals), 2)
+                    elif key in ('Rafaga', 'intLluvia', 'horasSol'):
+                        # MAX for Gust and Rain Rate
+                        avg_data[key] = max(vals)
+                    else:
+                        # AVG for everything else (Temp, Hum, WindSpeed, Pressure, Radiation, UV, etc)
+                        avg_data[key] = round(sum(vals) / len(vals), 2)
+                
+                # Final interval calculations
+                avg_data['ET'] = calculate_et_penman_monteith(
+                    avg_data.get('tempExt'), avg_data.get('Humedad'), 
+                    avg_data.get('velViento'), avg_data.get('radiacion')
+                )
+                
+                # Prepare record for insertion
+                avg_data['usUnits'] = 16 # METRIC
+                avg_data['interval'] = self.config.data['intervalo_minutos']
+                
+                await self.db.insert_archive(ts, avg_data)
+                logger.info(f"✅ Interval saved: {len(recs)} samples | Rain: {avg_data.get('lluvia')}mm | Units: {avg_data['usUnits']}")
+            except asyncio.CancelledError:
+                logger.info("Interval loop cancelled")
+                break
+            except Exception as e:
+                logger.error(f"Error in interval_loop: {e}", exc_info=True)
 
     async def run(self):
         logger.info("🚀 Starting Modular Meteo Service")
@@ -243,7 +250,11 @@ class MeteoService:
         self.api.start()
         server = await asyncio.start_server(self.handle_station_connection, '0.0.0.0', self.config.capture_port)
         logger.info(f"📡 Capture listening on port {self.config.capture_port}")
-        asyncio.create_task(self.interval_loop())
+        loop_task = asyncio.create_task(self.interval_loop())
+        def _handle_loop_done(task):
+            if not task.cancelled() and task.exception():
+                logger.critical(f"interval_loop task died unexpectedly: {task.exception()}", exc_info=task.exception())
+        loop_task.add_done_callback(_handle_loop_done)
         async with server:
             await server.serve_forever()
 

@@ -8,15 +8,13 @@ const IndoorOutdoorTempChart = ({ data, period = 'day' }) => {
     const options = useMemo(() => {
         if (!data || data.length === 0) return null;
 
-        const inTempSeries = data.map(item => [
-            new Date(item.timestamp || item.time).getTime(),
-            parseFloat(item.tempInt) || null
-        ]).sort((a, b) => a[0] - b[0]);
+        const toSeries = (key) => data.map(item => {
+            const val = parseFloat(item[key]);
+            return [new Date(item.timestamp || item.time).getTime(), isNaN(val) ? null : val];
+        }).sort((a, b) => a[0] - b[0]);
 
-        const extraTempSeries = data.map(item => [
-            new Date(item.timestamp || item.time).getTime(),
-            parseFloat(item.extraTemp1) || null
-        ]).sort((a, b) => a[0] - b[0]);
+        const inTempSeries = toSeries('tempInt');
+        const extraTempSeries = toSeries('extraTemp1');
 
         const commonOptions = getCommonChartOptions('Temperatura Interior vs Exterior', 'line', data);
 

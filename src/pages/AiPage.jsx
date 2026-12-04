@@ -1,13 +1,34 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Loader2, AlertTriangle, Code } from 'lucide-react';
+import { Send, Bot, User, Loader2, AlertTriangle, Code, Mic, MicOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+const SPEECH_LANG_MAP = {
+    es: 'es-ES',
+    en: 'en-US',
+    gl: 'gl-ES',
+    pt: 'pt-PT',
+    it: 'it-IT',
+};
+
+const getSpeechRecognitionCtor = () =>
+    typeof window !== 'undefined'
+        ? window.SpeechRecognition || window.webkitSpeechRecognition || null
+        : null;
+
 export default function AiPage() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
+    const [isListening, setIsListening] = useState(false);
+    const [voiceError, setVoiceError] = useState(null);
     const messagesEndRef = useRef(null);
+    const inputRef = useRef(null);
+    const recognitionRef = useRef(null);
+    const baseInputRef = useRef('');
+    const manualStopRef = useRef(false);
+
+    const isSpeechSupported = Boolean(getSpeechRecognitionCtor());
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -17,10 +38,93 @@ export default function AiPage() {
         scrollToBottom();
     }, [messages]);
 
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                manualStopRef.current = true;
+                recognitionRef.current.abort();
+            }
+        };
+    }, []);
+
+    const stopListening = () => {
+        if (recognitionRef.current) {
+            manualStopRef.current = true;
+            recognitionRef.current.stop();
+        }
+        setIsListening(false);
+    };
+
+    const toggleListening = () => {
+        if (loading) return;
+
+        if (isListening) {
+            stopListening();
+            return;
+        }
+
+        const SpeechRecognition = getSpeechRecognitionCtor();
+        if (!SpeechRecognition) return;
+
+        setVoiceError(null);
+        baseInputRef.current = input.trim();
+        manualStopRef.current = false;
+
+        try {
+            const recognition = new SpeechRecognition();
+            const langCode = (i18n.resolvedLanguage || i18n.language || 'es').split('-')[0];
+            recognition.lang = SPEECH_LANG_MAP[langCode] || 'es-ES';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+
+            recognition.onresult = (event) => {
+                const cleanTranscript = Array.from(event.results)
+                    .map(result => result[0]?.transcript?.trim() || '')
+                    .filter(Boolean)
+                    .join(' ');
+                const base = baseInputRef.current;
+                setInput(base ? `${base} ${cleanTranscript}`.trim() : cleanTranscript);
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error === 'aborted' && manualStopRef.current) {
+                    return;
+                }
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    setVoiceError(t('aiPage.voicePermissionDenied'));
+                } else if (event.error === 'no-speech') {
+                    setVoiceError(t('aiPage.voiceNoSpeech'));
+                } else {
+                    setVoiceError(t('aiPage.voiceError'));
+                }
+                setIsListening(false);
+            };
+
+            recognition.onend = () => {
+                recognitionRef.current = null;
+                setIsListening(false);
+                inputRef.current?.focus();
+            };
+
+            recognitionRef.current = recognition;
+            recognition.start();
+            setIsListening(true);
+        } catch {
+            setVoiceError(t('aiPage.voiceError'));
+            setIsListening(false);
+        }
+    };
+
     const sendMessage = async () => {
         if (!input.trim() || loading) return;
 
-        const userMessage = { role: 'user', content: input };
+        if (isListening) {
+            stopListening();
+        }
+        setVoiceError(null);
+
+        const question = input;
+        const userMessage = { role: 'user', content: question };
         setMessages(prev => [...prev, userMessage]);
         setInput('');
         setLoading(true);
@@ -37,7 +141,7 @@ export default function AiPage() {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    question: input,
+                    question,
                     history: messages.map(msg => ({ role: msg.role, content: msg.content }))
                 })
             });
@@ -212,17 +316,45 @@ export default function AiPage() {
 
                 {/* Input */}
                 <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+                    {voiceError && (
+                        <p className="text-xs text-red-500 dark:text-red-400 mb-2 flex items-center gap-1">
+                            <AlertTriangle size={14} />
+                            {voiceError}
+                        </p>
+                    )}
                     <div className="flex gap-2">
                         <input
+                            ref={inputRef}
                             type="text"
                             value={input}
-                            onChange={(e) => setInput(e.target.value)}
+                            onChange={(e) => {
+                                setInput(e.target.value);
+                                if (voiceError) setVoiceError(null);
+                            }}
                             onKeyPress={handleKeyPress}
-                            placeholder={t('aiPage.placeholder')}
+                            placeholder={isListening ? t('aiPage.listening') : t('aiPage.placeholder')}
                             disabled={loading}
                             className="flex-1 px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 dark:text-gray-200 disabled:opacity-50"
                         />
+                        {isSpeechSupported && (
+                            <button
+                                type="button"
+                                onClick={toggleListening}
+                                disabled={loading}
+                                title={isListening ? t('aiPage.voiceStop') : t('aiPage.voiceStart')}
+                                aria-label={isListening ? t('aiPage.voiceStop') : t('aiPage.voiceStart')}
+                                aria-pressed={isListening}
+                                className={`px-4 py-3 rounded-xl transition-colors flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed ${
+                                    isListening
+                                        ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse'
+                                        : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200'
+                                }`}
+                            >
+                                {isListening ? <MicOff size={18} /> : <Mic size={18} />}
+                            </button>
+                        )}
                         <button
+                            type="button"
                             onClick={sendMessage}
                             disabled={loading || !input.trim()}
                             className="px-6 py-3 bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl transition-colors flex items-center gap-2 font-medium"

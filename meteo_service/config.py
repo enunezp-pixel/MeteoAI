@@ -85,3 +85,6 @@ class Config:
     def longitude(self): 
         loc = self.data.get('localizacion', self.data.get('location', {}))
         return loc.get('longitud', loc.get('longitude'))
+    @property
+    def groq_model(self):
+        return self.data.get('groq_model', os.environ.get('GROQ_MODEL', 'openai/gpt-oss-120b'))

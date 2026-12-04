@@ -11,17 +11,16 @@ const IndoorHumidityChart = ({ data, period = 'day' }) => {
     const options = useMemo(() => {
         if (!data || data.length === 0) return null;
 
+        const toSeries = (key) => data.map(item => {
+            const val = parseFloat(item[key]);
+            return [new Date(item.timestamp || item.time).getTime(), isNaN(val) ? null : val];
+        }).sort((a, b) => a[0] - b[0]);
+
         // Series for inHumidity
-        const inHumidityData = data.map(item => [
-            new Date(item.timestamp || item.time).getTime(),
-            parseFloat(item.humInt) || null
-        ]).sort((a, b) => a[0] - b[0]);
+        const inHumidityData = toSeries('humInt');
 
         // Series for extraHumid1
-        const extraHumid1Data = data.map(item => [
-            new Date(item.timestamp || item.time).getTime(),
-            parseFloat(item.extraHumid1) || null
-        ]).sort((a, b) => a[0] - b[0]);
+        const extraHumid1Data = toSeries('extraHumid1');
 
         const commonOptions = getCommonChartOptions('Humedad Interior', 'line', data);
 

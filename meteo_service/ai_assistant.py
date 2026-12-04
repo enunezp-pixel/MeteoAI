@@ -108,6 +108,7 @@ class AIAssistant:
         self.config = config
         self.db = db
         self.groq_key = os.environ.get('GROQ_API_KEY')
+        self.groq_model = os.environ.get('GROQ_MODEL') or getattr(config, 'groq_model', 'openai/gpt-oss-120b')
 
     async def get_schema_desc(self):
         def _get():
@@ -194,19 +195,36 @@ Si no hay resultados, indícalo. No menciones detalles técnicos de SQL a menos 
             return {'error': str(e)}, 500
 
     async def _call_groq(self, messages: list):
+        models = []
+        if self.groq_model:
+            models.append(self.groq_model)
+        for m in ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']:
+            if m not in models:
+                models.append(m)
+
+        last_error = None
         async with aiohttp.ClientSession() as session:
-            async with session.post(
-                'https://api.groq.com/openai/v1/chat/completions',
-                headers={'Authorization': f'Bearer {self.groq_key}'},
-                json={
-                    'model': 'llama-3.3-70b-versatile',
-                    'messages': messages,
-                    'temperature': 0.1
-                }
-            ) as resp:
-                if resp.status != 200:
-                    text = await resp.text()
-                    raise Exception(f"Groq API Error: {resp.status} - {text}")
-                
-                res = await resp.json()
-                return res['choices'][0]['message']['content'].strip()
+            for model in models:
+                try:
+                    async with session.post(
+                        'https://api.groq.com/openai/v1/chat/completions',
+                        headers={'Authorization': f'Bearer {self.groq_key}'},
+                        json={
+                            'model': model,
+                            'messages': messages,
+                            'temperature': 0.1
+                        }
+                    ) as resp:
+                        if resp.status == 200:
+                            res = await resp.json()
+                            content = res['choices'][0]['message'].get('content') or ''
+                            return content.strip()
+                        else:
+                            text = await resp.text()
+                            logger.warning(f"Groq API Error with model {model}: {resp.status} - {text}")
+                            last_error = f"Groq API Error ({model}): {resp.status} - {text}"
+                except Exception as e:
+                    logger.warning(f"Groq request exception with model {model}: {e}")
+                    last_error = str(e)
+
+            raise Exception(last_error or "Groq API call failed on all models")
