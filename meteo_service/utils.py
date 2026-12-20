@@ -10,7 +10,7 @@ def convert_unit(key, val):
     # US -> Metric conversions if needed
     if 'temp' in key_lower: return round((val - 32) * 5/9, 1) # F -> C
     if 'baromet' in key_lower or 'press' in key_lower: return round(val * 33.8639, 1) # inHg -> mbar
-    if 'speed' in key_lower or 'gust' in key_lower or 'vel' in key_lower or 'rafaga' in key_lower: return round(val * 0.44704, 2) # mph -> m/s
+    if 'speed' in key_lower or 'gust' in key_lower or 'vel' in key_lower or 'rafaga' in key_lower: return round(val * 1.60934, 2) # mph -> km/h
     if 'rain' in key_lower or 'lluvia' in key_lower: return round(val * 25.4, 2) # in -> mm
     return val
 

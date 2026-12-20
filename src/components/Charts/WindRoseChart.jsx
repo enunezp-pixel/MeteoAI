@@ -146,7 +146,7 @@ const WindRoseChart = ({ data }) => {
         return (
             <div className="flex flex-col items-center justify-center p-6 text-gray-500 bg-gray-50 rounded-lg h-96 text-center">
                 <p>Sin datos de dirección de viento disponibles para este periodo.</p>
-                <p className="text-xs mt-2 text-gray-400">(Solo disponible en vista 24h o si WeeWX está configurado para ello)</p>
+                <p className="text-xs mt-2 text-gray-400">(Solo disponible en vista 24h)</p>
             </div>
         );
     }

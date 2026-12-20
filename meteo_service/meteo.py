@@ -138,8 +138,9 @@ class MeteoService:
             wind = data.get('velViento')
             rad = data.get('radiacion')
             
+            wind_ms = (wind / 3.6) if wind is not None else None
             data['ptoRocio'] = calculate_dewpoint(temp, hum)
-            data['tempAp'] = calculate_apparent_temp(temp, hum, wind)
+            data['tempAp'] = calculate_apparent_temp(temp, hum, wind_ms)
             data['cobertura'] = calculate_cloud_coverage(rad, timestamp, latitude=self.config.latitude, longitude=self.config.longitude)
             data['horasSol'] = calculate_sunshine(rad)
             
@@ -227,9 +228,10 @@ class MeteoService:
                         avg_data[key] = round(sum(vals) / len(vals), 2)
                 
                 # Final interval calculations
+                avg_wind_ms = (avg_data.get('velViento') / 3.6) if avg_data.get('velViento') is not None else None
                 avg_data['ET'] = calculate_et_penman_monteith(
                     avg_data.get('tempExt'), avg_data.get('Humedad'), 
-                    avg_data.get('velViento'), avg_data.get('radiacion')
+                    avg_wind_ms, avg_data.get('radiacion')
                 )
                 
                 # Prepare record for insertion

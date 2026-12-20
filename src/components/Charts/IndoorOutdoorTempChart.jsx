@@ -16,7 +16,7 @@ const IndoorOutdoorTempChart = ({ data, period = 'day' }) => {
         const inTempSeries = toSeries('tempInt');
         const extraTempSeries = toSeries('extraTemp1');
 
-        const commonOptions = getCommonChartOptions('Temperatura Interior vs Exterior', 'line', data);
+        const commonOptions = getCommonChartOptions('Temperatura Arriba vs Abajo', 'line', data);
 
         return {
             ...commonOptions,
@@ -26,13 +26,13 @@ const IndoorOutdoorTempChart = ({ data, period = 'day' }) => {
                 labels: { format: '{value:.1f}°C' }
             },
             series: [{
-                name: 'Interior',
+                name: 'Abajo',
                 data: inTempSeries,
                 color: CHART_COLORS.warning,
                 lineWidth: 2,
                 marker: { enabled: false }
             }, {
-                name: 'Exterior (Arriba)',
+                name: 'Arriba',
                 data: extraTempSeries,
                 color: 'rgb(153, 102, 255)',
                 lineWidth: 2,

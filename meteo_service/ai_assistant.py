@@ -18,8 +18,8 @@ Información importante:
 - tempExt: temperatura exterior en °C
 - Humedad: humedad exterior relativa en %
 - barometro: presión barométrica en mbar (hPa)
-- velViento: velocidad del viento en m/s
-- Rafaga: ráfaga máxima de viento en m/s
+- velViento: velocidad del viento en km/h
+- Rafaga: ráfaga máxima de viento en km/h
 - windDir: dirección del viento en grados (0-360)
 - intViento: intensidad de lluvia instantánea en mm/h
 - lluvia: lluvia acumulada en mm (para el periodo del registro, típicamente 5 min)

@@ -35,7 +35,7 @@ const IndoorHumidityChart = ({ data, period = 'day' }) => {
             },
             series: [
                 {
-                    name: 'Humedad Interior',
+                    name: 'Humedad Abajo',
                     data: inHumidityData,
                     color: CHART_COLORS.warning,
                     lineWidth: 2,
@@ -51,7 +51,7 @@ const IndoorHumidityChart = ({ data, period = 'day' }) => {
                     }
                 },
                 {
-                    name: 'Humedad Sensor Extra',
+                    name: 'Humedad Arriba',
                     data: extraHumid1Data,
                     color: 'rgb(153, 102, 255)',
                     lineWidth: 2,
